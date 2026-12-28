@@ -21,14 +21,14 @@ export function AssetsPanel() {
 		stickers: <StickersView />,
 		effects: <EffectsView />,
 		transitions: (
-			<div className="text-muted-foreground p-4">
-				Transitions view coming soon...
+			<div className="text-muted-foreground p-4 text-sm">
+				转场功能即将推出
 			</div>
 		),
 		captions: <Captions />,
 		adjustment: (
-			<div className="text-muted-foreground p-4">
-				Adjustment view coming soon...
+			<div className="text-muted-foreground p-4 text-sm">
+				调色功能即将推出
 			</div>
 		),
 		settings: <SettingsView />,

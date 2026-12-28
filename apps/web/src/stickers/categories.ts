@@ -1,7 +1,5 @@
 export const STICKER_CATEGORIES = {
-	all: "All",
-	// v0.4.0
-	// logos: "Logos",
-	flags: "Flags",
-	shapes: "Shapes",
+	all: "全部",
+	flags: "旗帜",
+	shapes: "图形",
 };

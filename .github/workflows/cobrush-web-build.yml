@@ -1,0 +1,87 @@
+name: Cobrush Embedded Web Bundle
+
+concurrency:
+  group: cobrush-web-build-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - "cobrush-embed-*"
+    tags:
+      - "v*-cobrush.*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-embed:
+    runs-on: ubuntu-latest
+    env:
+      BUNDLE_VERSION: "0.1.0"
+      BUNDLE_PREFIX: "opencut-web-0.1.0"
+      ZIP_NAME: "opencut-web-0.1.0.zip"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.11
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Build static Vite SPA bundle
+        working-directory: apps/web
+        run: bun run build:embed
+
+      - name: Verify self-contained static bundle
+        working-directory: apps/web
+        run: |
+          test -f dist-embed/index.html
+          ls dist-embed/assets/*.wasm >/dev/null
+          if grep -rn -i -E "googleapis|gstatic|databuddy|react-scan|/api/sounds|/api/feedback|/api/auth" dist-embed/; then
+            echo "ERROR: Found forbidden external CDN or cloud API reference in dist-embed!"
+            exit 1
+          fi
+          if grep -E '(src|href)="/' dist-embed/index.html; then
+            echo "ERROR: Found non-relative asset path in dist-embed/index.html!"
+            exit 1
+          fi
+          echo "Static SPA bundle verification passed."
+
+      - name: Package zip archive and SHA256SUMS.txt
+        run: |
+          mkdir -p release_stage/"${BUNDLE_PREFIX}"
+          cp -R apps/web/dist-embed/. release_stage/"${BUNDLE_PREFIX}"/
+          (cd release_stage && zip -qr "../${ZIP_NAME}" "${BUNDLE_PREFIX}")
+          sha256sum "${ZIP_NAME}" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          ls -lh "${ZIP_NAME}" SHA256SUMS.txt
+
+      - name: Upload workflow build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BUNDLE_PREFIX }}
+          path: |
+            ${{ env.ZIP_NAME }}
+            SHA256SUMS.txt
+
+      - name: Publish to GitHub Release on tag push
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "${TAG}" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx "${ZIP_NAME}"; then
+            echo "Release ${TAG} already contains ${ZIP_NAME}; skipping asset overwrite."
+          elif gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${ZIP_NAME}" SHA256SUMS.txt --clobber
+          else
+            gh release create "${TAG}" "${ZIP_NAME}" SHA256SUMS.txt \
+              --title "OpenCut Cobrush Embed ${TAG}" \
+              --notes "Self-contained static Vite SPA bundle of OpenCut for Cobrush embedded video editing."
+          fi

@@ -10,7 +10,7 @@ import type { CountryRecord, RegionId } from "./countries-data";
 
 const FLAGS_PROVIDER_ID = "flags";
 const DEFAULT_SEARCH_LIMIT = 100;
-const DEFAULT_FLAGS_BASE_URL = "/flags";
+const DEFAULT_FLAGS_BASE_URL = "./flags";
 
 let countriesPromise: Promise<CountryRecord[]> | null = null;
 

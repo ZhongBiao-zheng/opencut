@@ -62,22 +62,30 @@ function wrapSubtitleText({
 			continue;
 		}
 
-		const words = trimmedParagraph.split(/\s+/);
-		let currentLine = words[0] ?? "";
+		// Tokenize so CJK characters can wrap individually while Latin words stay grouped
+		const tokens =
+			trimmedParagraph.match(/[\u3400-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]|\S+|\s+/g) ??
+			[trimmedParagraph];
+		let currentLine = "";
 		const lines: string[] = [];
 
-		for (let i = 1; i < words.length; i++) {
-			const nextLine = `${currentLine} ${words[i]}`;
-			if (measureLineWidth({ ctx, text: nextLine }) <= maxWidth) {
-				currentLine = nextLine;
+		for (const token of tokens) {
+			if (!currentLine && /^\s+$/.test(token)) {
+				continue;
+			}
+			const candidate = currentLine + token;
+			if (!currentLine || measureLineWidth({ ctx, text: candidate }) <= maxWidth) {
+				currentLine = candidate;
 				continue;
 			}
 
-			lines.push(currentLine);
-			currentLine = words[i];
+			lines.push(currentLine.trimEnd());
+			currentLine = /^\s+$/.test(token) ? "" : token;
 		}
 
-		lines.push(currentLine);
+		if (currentLine.trim()) {
+			lines.push(currentLine.trimEnd());
+		}
 		wrappedParagraphs.push(lines.join("\n"));
 	}
 
@@ -314,7 +322,7 @@ export function buildSubtitleTextElement({
 
 	return {
 		...DEFAULTS.text.element,
-		name: `Caption ${index + 1}`,
+		name: `字幕 ${index + 1}`,
 		duration: mediaTimeFromSeconds({ seconds: caption.duration }),
 		startTime: mediaTimeFromSeconds({ seconds: caption.startTime }),
 		params: {

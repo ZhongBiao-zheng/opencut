@@ -11,6 +11,7 @@ export class SaveManager {
 	private hasPendingSave = false;
 	private saveTimer: ReturnType<typeof setTimeout> | null = null;
 	private unsubscribeHandlers: Array<() => void> = [];
+	private listeners = new Set<() => void>();
 
 	constructor({
 		editor,
@@ -59,7 +60,19 @@ export class SaveManager {
 	markDirty({ force = false }: { force?: boolean } = {}): void {
 		if (this.isPaused && !force) return;
 		this.hasPendingSave = true;
+		this.notify();
 		this.queueSave();
+	}
+
+	subscribe(listener: () => void): () => void {
+		this.listeners.add(listener);
+		return () => this.listeners.delete(listener);
+	}
+
+	private notify(): void {
+		this.listeners.forEach((fn) => {
+			fn();
+		});
 	}
 
 	async flush(): Promise<void> {
@@ -98,6 +111,7 @@ export class SaveManager {
 			await this.editor.project.saveCurrentProject();
 		} finally {
 			this.isSaving = false;
+			this.notify();
 			if (this.hasPendingSave) {
 				this.queueSave();
 			}

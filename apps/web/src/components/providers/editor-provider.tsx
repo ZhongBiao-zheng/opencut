@@ -14,13 +14,23 @@ import {
 	initializeGpuRenderer,
 	isGpuAvailable,
 } from "@/services/renderer/gpu-renderer";
+import {
+	DEFAULT_AUTO_PROJECT_NAME,
+	markEditorProjectReady,
+	setPristineAutoProjectId,
+} from "@/embed/cobrush-bridge";
 
 interface EditorProviderProps {
 	projectId: string;
 	children: React.ReactNode;
+	onProjectReadyChange?: (ready: boolean) => void;
 }
 
-export function EditorProvider({ projectId, children }: EditorProviderProps) {
+export function EditorProvider({
+	projectId,
+	children,
+	onProjectReadyChange,
+}: EditorProviderProps) {
 	const activeProject = useEditor((e) => e.project.getActiveOrNull());
 	const router = useRouter();
 	const [isLoading, setIsLoading] = useState(true);
@@ -32,11 +42,23 @@ export function EditorProvider({ projectId, children }: EditorProviderProps) {
 	}, [isLoading, setLoadingProject]);
 
 	useEffect(() => {
+		const isReady = !isLoading && !error && Boolean(activeProject);
+		markEditorProjectReady(isReady);
+		onProjectReadyChange?.(isReady);
+	}, [isLoading, error, activeProject, onProjectReadyChange]);
+
+	useEffect(() => {
 		let cancelled = false;
 		const editor = EditorCore.getInstance();
 
 		const loadProject = async () => {
 			try {
+				if (editor.project.getActiveOrNull()?.metadata.id === projectId) {
+					setIsLoading(false);
+					loadFontAtlas();
+					return;
+				}
+
 				setIsLoading(true);
 				await initializeGpuRenderer();
 				editor.renderer.setDegraded(!isGpuAvailable());
@@ -57,11 +79,12 @@ export function EditorProvider({ projectId, children }: EditorProviderProps) {
 				if (isNotFound) {
 					try {
 						const newProjectId = await editor.project.createNewProject({
-							name: "Untitled Project",
+							name: DEFAULT_AUTO_PROJECT_NAME,
 						});
+						setPristineAutoProjectId(newProjectId);
 						router.replace(`/editor/${newProjectId}`);
 					} catch (_createErr) {
-						setError("Failed to create project");
+						setError("创建项目失败");
 						setIsLoading(false);
 					}
 				} else {
@@ -72,7 +95,7 @@ export function EditorProvider({ projectId, children }: EditorProviderProps) {
 						setError(wasmPanic);
 					} else {
 						setError(
-							err instanceof Error ? err.message : "Failed to load project",
+							err instanceof Error ? err.message : "加载项目失败",
 						);
 					}
 					setIsLoading(false);
@@ -102,7 +125,7 @@ export function EditorProvider({ projectId, children }: EditorProviderProps) {
 			<div className="bg-background flex h-screen w-screen items-center justify-center">
 				<div className="flex flex-col items-center gap-4">
 					<Loader2 className="text-muted-foreground size-8 animate-spin" />
-					<p className="text-muted-foreground text-sm">Loading project...</p>
+					<p className="text-muted-foreground text-sm">正在加载项目...</p>
 				</div>
 			</div>
 		);
@@ -113,7 +136,7 @@ export function EditorProvider({ projectId, children }: EditorProviderProps) {
 			<div className="bg-background flex h-screen w-screen items-center justify-center">
 				<div className="flex flex-col items-center gap-4">
 					<Loader2 className="text-muted-foreground size-8 animate-spin" />
-					<p className="text-muted-foreground text-sm">Exiting project...</p>
+					<p className="text-muted-foreground text-sm">正在切换项目...</p>
 				</div>
 			</div>
 		);

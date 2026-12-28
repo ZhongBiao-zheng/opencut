@@ -9,23 +9,29 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
-import Link from "next/link";
-import { RenameProjectDialog } from "@/project/components/rename-project-dialog";
-import { DeleteProjectDialog } from "@/project/components/delete-project-dialog";
-import { useRouter } from "next/navigation";
-import { FaDiscord } from "react-icons/fa6";
 import { ExportButton } from "./export-button";
-import { FeedbackPopover } from "@/feedback/components/feedback-popover";
 import { ThemeToggle } from "../theme-toggle";
 import { DEFAULT_LOGO_URL } from "@/site/brand";
-import { SOCIAL_LINKS } from "@/site/social";
 import { toast } from "sonner";
 import { useEditor } from "@/editor/use-editor";
-import { CommandIcon, Logout05Icon } from "@hugeicons/core-free-icons";
+import {
+	Add01Icon,
+	CommandIcon,
+	Delete02Icon,
+	Edit02Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ShortcutsDialog } from "@/actions/components/shortcuts-dialog";
 import Image from "next/image";
 import { cn } from "@/utils/ui";
+import {
+	clearPristineAutoProjectId,
+	DEFAULT_AUTO_PROJECT_NAME,
+} from "@/embed/cobrush-bridge";
+
+import { RenameProjectDialog } from "@/project/components/rename-project-dialog";
+import { DeleteProjectDialog } from "@/project/components/delete-project-dialog";
+import { useRouter } from "next/navigation";
 
 export function EditorHeader() {
 	return (
@@ -35,7 +41,6 @@ export function EditorHeader() {
 				<EditableProjectName />
 			</div>
 			<nav className="flex items-center gap-2">
-				<FeedbackPopover />
 				<ExportButton />
 				<ThemeToggle />
 			</nav>
@@ -52,18 +57,21 @@ function ProjectDropdown() {
 	const editor = useEditor();
 	const activeProject = useEditor((e) => e.project.getActive());
 
-	const handleExit = async () => {
+	const handleNewProject = async () => {
 		if (isExiting) return;
 		setIsExiting(true);
-
 		try {
-			await editor.project.prepareExit();
-			editor.project.closeProject();
+			await editor.save.flush();
+			const newId = await editor.project.createNewProject({
+				name: DEFAULT_AUTO_PROJECT_NAME,
+			});
+			clearPristineAutoProjectId(newId);
+			editor.command.clear();
+			router.push(`/editor/${newId}`);
 		} catch (error) {
-			console.error("Failed to prepare project exit:", error);
+			console.error("Failed to create new project:", error);
 		} finally {
-			editor.project.closeProject();
-			router.push("/projects");
+			setIsExiting(false);
 		}
 	};
 
@@ -78,10 +86,11 @@ function ProjectDropdown() {
 					id: activeProject.metadata.id,
 					name: newName.trim(),
 				});
+				clearPristineAutoProjectId(activeProject.metadata.id);
 			} catch (error) {
-				toast.error("Failed to rename project", {
+				toast.error("重命名项目失败", {
 					description:
-						error instanceof Error ? error.message : "Please try again",
+						error instanceof Error ? error.message : "请稍后重试",
 				});
 			} finally {
 				setOpenDialog(null);
@@ -97,9 +106,9 @@ function ProjectDropdown() {
 				});
 				router.push("/projects");
 			} catch (error) {
-				toast.error("Failed to delete project", {
+				toast.error("删除项目失败", {
 					description:
-						error instanceof Error ? error.message : "Please try again",
+						error instanceof Error ? error.message : "请稍后重试",
 				});
 			} finally {
 				setOpenDialog(null);
@@ -114,7 +123,7 @@ function ProjectDropdown() {
 					<Button variant="ghost" size="icon" className="p-1 rounded-sm size-8">
 						<Image
 							src={DEFAULT_LOGO_URL}
-							alt="Project thumbnail"
+							alt="OpenCut"
 							width={32}
 							height={32}
 							className="invert dark:invert-0 size-5"
@@ -123,30 +132,35 @@ function ProjectDropdown() {
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="start" className="z-100 w-44">
 					<DropdownMenuItem
-						onClick={handleExit}
+						onClick={handleNewProject}
 						disabled={isExiting}
-						icon={<HugeiconsIcon icon={Logout05Icon} />}
+						icon={<HugeiconsIcon icon={Add01Icon} />}
 					>
-						Exit project
+						新建项目
+					</DropdownMenuItem>
+
+					<DropdownMenuItem
+						onClick={() => setOpenDialog("rename")}
+						icon={<HugeiconsIcon icon={Edit02Icon} />}
+					>
+						重命名项目
 					</DropdownMenuItem>
 
 					<DropdownMenuItem
 						onClick={() => setOpenDialog("shortcuts")}
 						icon={<HugeiconsIcon icon={CommandIcon} />}
 					>
-						Shortcuts
+						快捷键
 					</DropdownMenuItem>
 
 					<DropdownMenuSeparator />
 
-					<DropdownMenuItem asChild icon={<FaDiscord className="size-4!" />}>
-						<Link
-							href={SOCIAL_LINKS.discord}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							Discord
-						</Link>
+					<DropdownMenuItem
+						variant="destructive"
+						onClick={() => setOpenDialog("delete")}
+						icon={<HugeiconsIcon icon={Delete02Icon} />}
+					>
+						删除项目
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>
@@ -205,10 +219,11 @@ function EditableProjectName() {
 					id: activeProject.metadata.id,
 					name: newName,
 				});
+				clearPristineAutoProjectId(activeProject.metadata.id);
 			} catch (error) {
-				toast.error("Failed to rename project", {
+				toast.error("重命名项目失败", {
 					description:
-						error instanceof Error ? error.message : "Please try again",
+						error instanceof Error ? error.message : "请稍后重试",
 				});
 			}
 		}

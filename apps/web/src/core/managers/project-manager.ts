@@ -105,36 +105,34 @@ export class ProjectManager {
 			version: CURRENT_PROJECT_VERSION,
 		};
 
-		this.active = newProject;
-		this.notify();
-
-		this.editor.media.clearAllAssets();
-		this.editor.scenes.initializeScenes({
-			scenes: newProject.scenes,
-			currentSceneId: newProject.currentSceneId,
-		});
-
+		this.editor.save.pause();
 		try {
+			this.active = newProject;
+			this.editor.media.clearAllAssets();
+			this.editor.scenes.initializeScenes({
+				scenes: newProject.scenes,
+				currentSceneId: newProject.currentSceneId,
+			});
+			this.notify();
+
 			await storageService.saveProject({ project: newProject });
 			this.updateMetadata(newProject);
 
 			return newProject.metadata.id;
 		} catch (error) {
-			toast.error("Failed to save new project");
+			toast.error("创建新项目失败");
 			throw error;
+		} finally {
+			this.editor.save.resume();
 		}
 	}
 
 	async loadProject({ id }: { id: string }): Promise<void> {
-		if (!this.isInitialized) {
-			this.isLoading = true;
-			this.notify();
-		}
+		this.isLoading = true;
+		this.notify();
 
 		this.editor.save.pause();
 		await this.ensureStorageMigrations();
-		this.editor.media.clearAllAssets();
-		this.editor.scenes.clearScenes();
 
 		try {
 			const result = await storageService.loadProject({ id });
@@ -144,15 +142,13 @@ export class ProjectManager {
 
 			const project = result.project;
 
+			this.editor.media.clearAllAssets();
 			this.active = project;
+			this.editor.scenes.initializeScenes({
+				scenes: project.scenes ?? [],
+				currentSceneId: project.currentSceneId,
+			});
 			this.notify();
-
-			if (project.scenes && project.scenes.length > 0) {
-				this.editor.scenes.initializeScenes({
-					scenes: project.scenes,
-					currentSceneId: project.currentSceneId,
-				});
-			}
 
 			await this.editor.media.loadProjectMedia({ projectId: id });
 

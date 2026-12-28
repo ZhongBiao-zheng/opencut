@@ -10,9 +10,9 @@ export function EmptyView() {
 				strokeWidth={1}
 			/>
 			<div className="flex flex-col gap-2 text-center">
-				<p className="text-lg font-medium ">It's empty here</p>
-				<p className="text-muted-foreground text-sm text-balance">
-					Click an element on the timeline to edit its properties
+				<p className="text-sm font-medium">未选中片段</p>
+				<p className="text-muted-foreground text-xs text-balance">
+					点击时间轴上的片段编辑属性
 				</p>
 			</div>
 		</div>

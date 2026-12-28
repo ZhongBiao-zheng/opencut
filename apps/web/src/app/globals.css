@@ -50,23 +50,23 @@
 }
 
 .panel {
-  --background: hsl(210, 20%, 98%);
-  --foreground: hsl(0 0% 13%);
-  --card: hsl(0, 0%, 98%);
-  --card-foreground: hsl(0 0% 13%);
-  --primary-foreground: hsl(0, 0%, 98%);
-  --secondary: hsl(204, 100%, 95%);
-  --secondary-border: hsl(204, 100%, 92%);
-  --secondary-foreground: hsl(200, 98%, 37%);
-  --muted: hsl(0 0% 83.1%);
-  --muted-foreground: hsl(0 0% 48%);
-  --accent: hsl(0, 0%, 93%);
-  --accent-foreground: hsl(0 0% 5%);
+  --background: var(--cobrush-panel, hsl(210, 20%, 98%));
+  --foreground: var(--cobrush-fg, hsl(0 0% 13%));
+  --card: var(--cobrush-card, hsl(0, 0%, 98%));
+  --card-foreground: var(--cobrush-fg, hsl(0 0% 13%));
+  --primary-foreground: var(--cobrush-primary-fg, hsl(0, 0%, 98%));
+  --secondary: var(--cobrush-card, hsl(204, 100%, 95%));
+  --secondary-border: var(--cobrush-border, hsl(204, 100%, 92%));
+  --secondary-foreground: var(--cobrush-fg, hsl(200, 98%, 37%));
+  --muted: var(--cobrush-subtle, hsl(0 0% 83.1%));
+  --muted-foreground: var(--cobrush-muted, hsl(0 0% 48%));
+  --accent: var(--cobrush-card, hsl(0, 0%, 93%));
+  --accent-foreground: var(--cobrush-fg, hsl(0 0% 5%));
   --destructive-foreground: hsl(0, 0%, 98%);
   --constructive-foreground: hsl(0, 0%, 98%);
-  --border: hsl(0 0% 87%);
-  --input: hsl(0 0% 93%);
-  --ring: hsl(0, 0%, 53%);
+  --border: var(--cobrush-border, hsl(0 0% 87%));
+  --input: var(--cobrush-card, hsl(0 0% 93%));
+  --ring: var(--cobrush-primary, hsl(0, 0%, 53%));
 }
 
 .dark {
@@ -100,19 +100,21 @@
 }
 
 .dark .panel {
-  --background: hsl(0 0% 10%);
-  --foreground: hsl(0 0% 85%);
-  --card: hsl(0, 0%, 10%);
-  --card-foreground: hsl(0 0% 85%);
-  --secondary: hsl(204, 67%, 9%);
-  --secondary-border: hsl(204, 100%, 14%);
-  --secondary-foreground: hsl(200, 98%, 63%);
-  --muted: hsl(0 0% 22%);
-  --accent: hsl(0, 0%, 15%);
-  --accent-foreground: hsl(0 0% 93%);
-  --border: hsl(0 0% 18%);
-  --input: hsl(0 0% 22%);
-  --ring: hsl(0, 0%, 52%);
+  --background: var(--cobrush-panel, hsl(0 0% 10%));
+  --foreground: var(--cobrush-fg, hsl(0 0% 85%));
+  --card: var(--cobrush-card, hsl(0, 0%, 10%));
+  --card-foreground: var(--cobrush-fg, hsl(0 0% 85%));
+  --primary-foreground: var(--cobrush-primary-fg, #09090b);
+  --secondary: var(--cobrush-card, hsl(204, 67%, 9%));
+  --secondary-border: var(--cobrush-border, hsl(204, 100%, 14%));
+  --secondary-foreground: var(--cobrush-fg, hsl(200, 98%, 63%));
+  --muted: var(--cobrush-subtle, hsl(0 0% 22%));
+  --muted-foreground: var(--cobrush-muted, hsl(0 0% 58%));
+  --accent: var(--cobrush-card, hsl(0, 0%, 15%));
+  --accent-foreground: var(--cobrush-fg, hsl(0 0% 93%));
+  --border: var(--cobrush-border, hsl(0 0% 18%));
+  --input: var(--cobrush-card, hsl(0 0% 22%));
+  --ring: var(--cobrush-primary, hsl(0, 0%, 52%));
 }
 
 @layer base {
@@ -150,7 +152,7 @@
   --breakpoint-xs: 30rem;
 
   /* Typography */
-  --font-sans: var(--font-inter), sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
 
   /* Font sizes */
   --text-xs: 0.72rem;
